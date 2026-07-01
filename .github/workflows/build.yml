@@ -65,7 +65,7 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: GhostReader v__VERSION__
-          releaseBody: "Transparent background PDF reader - 上班摸鱼神器"
+          releaseBody: "Transparent background PDF reader"
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
