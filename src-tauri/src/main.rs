@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::fs;
+
 #[tauri::command]
 fn set_window_size(window: tauri::Window, width: f64, height: f64) {
     let _ = window.set_size(tauri::LogicalSize::new(width, height));
@@ -39,6 +41,12 @@ fn hide_window(window: tauri::Window) {
     let _ = window.hide();
 }
 
+/// 读取PDF文件并返回字节数组（跨平台兼容）
+#[tauri::command]
+fn read_pdf_file(path: String) -> Result<Vec<u8>, String> {
+    fs::read(&path).map_err(|e| format!("Failed to read file '{}': {}", path, e))
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
@@ -51,6 +59,7 @@ fn main() {
             set_always_on_top,
             show_window,
             hide_window,
+            read_pdf_file,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

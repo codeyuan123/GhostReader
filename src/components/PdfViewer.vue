@@ -23,11 +23,10 @@
 <script setup>
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import * as pdfjsLib from 'pdfjs-dist'
+import { invoke } from '@tauri-apps/api/core'
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.mjs',
-  import.meta.url
-).toString()
+// 禁用worker，用主线程渲染（避免CSP/跨平台worker加载问题）
+pdfjsLib.GlobalWorkerOptions.workerSrc = ''
 
 const emit = defineEmits(['page-change', 'loaded'])
 const props = defineProps({
@@ -178,10 +177,9 @@ async function openFile() {
       multiple: false,
     })
     if (result) {
-      // 用Tauri asset协议读取文件
       const filePath = typeof result === 'string' ? result : result.path
-      const response = await fetch(`https://asset.localhost/${encodeURIComponent(filePath)}`)
-      const buffer = await response.arrayBuffer()
+      // 用Rust命令读取文件，避免asset协议的路径兼容问题
+      const buffer = await invoke('read_pdf_file', { path: filePath })
       await loadPdf(buffer)
     }
   } catch (e) {

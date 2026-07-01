@@ -27,7 +27,7 @@
       "iconPath": "icons/icon.png"
     },
     "security": {
-      "csp": "default-src 'self'; img-src 'self' asset: https://asset.localhost; script-src 'self'"
+      "csp": "default-src 'self'; script-src 'self' blob:; worker-src 'self' blob:; img-src 'self' asset: https://asset.localhost data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://asset.localhost asset: data: blob:"
     }
   },
   "bundle": {
@@ -39,7 +39,13 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      }
+    }
   },
   "plugins": {
     "dialog": {},
