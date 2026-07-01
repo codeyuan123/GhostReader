@@ -9,15 +9,15 @@
     <Toolbar
       v-if="snapState !== 'hidden' && showToolbar && snapState === 'full'"
       :visible="snapState === 'full'"
-      :current-page="pdfViewer?.currentPage || 1"
-      :total-pages="pdfViewer?.totalPages || 0"
+      :current-page="currentPage"
+      :total-pages="totalPages"
       :zoom="zoom"
       :threshold="threshold"
       :opacity="windowOpacity"
       :always-on-top="alwaysOnTop"
       @open="openFile"
-      @prev="pdfViewer?.prevPage()"
-      @next="pdfViewer?.nextPage()"
+      @prev="prevPage"
+      @next="nextPage"
       @zoom-in="adjustZoom(0.1)"
       @zoom-out="adjustZoom(-0.1)"
       @update:threshold="threshold = $event"
@@ -31,6 +31,8 @@
       :threshold="threshold"
       :is-compact="snapState === 'compact'"
       :zoom="zoom"
+      @page-change="onPageChange"
+      @loaded="onPdfLoaded"
     />
 
     <!-- 贴边控制 -->
@@ -44,7 +46,6 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
-import { getCurrentWindow } from '@tauri-apps/api/window'
 import PdfViewer from './components/PdfViewer.vue'
 import Toolbar from './components/Toolbar.vue'
 import SnapControl from './components/SnapControl.vue'
@@ -52,14 +53,14 @@ import SnapControl from './components/SnapControl.vue'
 const pdfViewerRef = ref(null)
 const snapControlRef = ref(null)
 
-const pdfViewer = ref(null)
 const snapState = ref('full')
 const showToolbar = ref(true)
 const windowOpacity = ref(0.85)
 const threshold = ref(240)
 const zoom = ref(1.0)
 const alwaysOnTop = ref(true)
-
+const currentPage = ref(1)
+const totalPages = ref(0)
 let toolbarTimer = null
 let isHidden = false
 
@@ -73,6 +74,23 @@ async function toggleSnapMode() {
 
 async function openFile() {
   await pdfViewerRef.value?.openFile()
+}
+
+function prevPage() {
+  pdfViewerRef.value?.prevPage()
+}
+
+function nextPage() {
+  pdfViewerRef.value?.nextPage()
+}
+
+function onPageChange(e) {
+  currentPage.value = e.page
+  totalPages.value = e.total
+}
+
+function onPdfLoaded(e) {
+  totalPages.value = e.total
 }
 
 function adjustZoom(delta) {
@@ -106,25 +124,21 @@ function onMouseMove() {
 
 // 全局快捷键
 function onKeyDown(e) {
-  // Ctrl+Shift+H 老板键
-  if (e.ctrlKey && e.shiftKey && e.key === 'H') {
+  if (e.ctrlKey && e.shiftKey && (e.key === 'h' || e.key === 'H')) {
     e.preventDefault()
     toggleHide()
     return
   }
-  // Ctrl+O 打开文件
   if (e.ctrlKey && e.key === 'o') {
     e.preventDefault()
     openFile()
     return
   }
-  // Ctrl+Q 退出
   if (e.ctrlKey && e.key === 'q') {
     e.preventDefault()
-    window.close()
+    invoke('close_window')
     return
   }
-  // Ctrl+Up/Down 调透明度
   if (e.ctrlKey && e.key === 'ArrowUp') {
     e.preventDefault()
     windowOpacity.value = Math.min(1.0, windowOpacity.value + 0.05)
@@ -135,7 +149,6 @@ function onKeyDown(e) {
     windowOpacity.value = Math.max(0.3, windowOpacity.value - 0.05)
     return
   }
-  // Ctrl+滚轮缩放
   if (e.ctrlKey && (e.key === '=' || e.key === '+')) {
     e.preventDefault()
     adjustZoom(0.1)
@@ -160,8 +173,11 @@ onMounted(async () => {
   window.addEventListener('wheel', onWheel, { passive: false })
   window.addEventListener('mousemove', onMouseMove)
 
-  // 设置默认置顶
-  await invoke('set_always_on_top', { onTop: true })
+  try {
+    await invoke('set_always_on_top', { onTop: true })
+  } catch (e) {
+    console.error('Failed to set always on top:', e)
+  }
 })
 
 onUnmounted(() => {

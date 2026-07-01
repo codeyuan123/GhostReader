@@ -11,6 +11,7 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "GhostReader",
         "width": 600,
         "height": 800,
@@ -44,7 +45,8 @@
       "webviewInstallMode": {
         "type": "downloadBootstrapper",
         "silent": true
-      }
+      },
+      "wix": null
     }
   },
   "plugins": {

@@ -1,19 +1,20 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::fs;
+use tauri::Manager;
 
 #[tauri::command]
-fn set_window_size(window: tauri::Window, width: f64, height: f64) {
+fn set_window_size(window: tauri::WebviewWindow, width: f64, height: f64) {
     let _ = window.set_size(tauri::LogicalSize::new(width, height));
 }
 
 #[tauri::command]
-fn set_window_position(window: tauri::Window, x: f64, y: f64) {
+fn set_window_position(window: tauri::WebviewWindow, x: f64, y: f64) {
     let _ = window.set_position(tauri::LogicalPosition::new(x, y));
 }
 
 #[tauri::command]
-fn get_screen_size(window: tauri::Window) -> Result<(f64, f64), String> {
+fn get_screen_size(window: tauri::WebviewWindow) -> Result<(f64, f64), String> {
     let monitor = window.primary_monitor().map_err(|e| e.to_string())?;
     match monitor {
         Some(m) => {
@@ -26,19 +27,24 @@ fn get_screen_size(window: tauri::Window) -> Result<(f64, f64), String> {
 }
 
 #[tauri::command]
-fn set_always_on_top(window: tauri::Window, on_top: bool) {
+fn set_always_on_top(window: tauri::WebviewWindow, on_top: bool) {
     let _ = window.set_always_on_top(on_top);
 }
 
 #[tauri::command]
-fn show_window(window: tauri::Window) {
+fn show_window(window: tauri::WebviewWindow) {
     let _ = window.show();
     let _ = window.set_focus();
 }
 
 #[tauri::command]
-fn hide_window(window: tauri::Window) {
+fn hide_window(window: tauri::WebviewWindow) {
     let _ = window.hide();
+}
+
+#[tauri::command]
+fn close_window(window: tauri::WebviewWindow) {
+    let _ = window.close();
 }
 
 /// 读取PDF文件并返回字节数组（跨平台兼容）
@@ -59,8 +65,21 @@ fn main() {
             set_always_on_top,
             show_window,
             hide_window,
+            close_window,
             read_pdf_file,
         ])
+        .setup(|app| {
+            eprintln!("GhostReader v0.1.0 starting...");
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.show();
+                eprintln!("Main window shown successfully");
+            } else {
+                eprintln!("ERROR: Main window not found!");
+            }
+            Ok(())
+        })
         .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .unwrap_or_else(|e| {
+            eprintln!("GhostReader crashed: {}", e);
+        });
 }
